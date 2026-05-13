@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>红外自助检测 - 身份录入</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        /* CSS 变量：定义一套高级的主题色 */
+        :root {
+            --primary-color: #2563eb; /* 科技医疗蓝 */
+            --primary-hover: #1d4ed8;
+            --bg-gradient: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-main: #1e293b;
+            --text-light: #64748b;
+            --border-color: #e2e8f0;
+        }
+
+        /* 基础重置与背景设定 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 主卡片设计：圆角、毛玻璃、高级阴影 */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 40px 30px;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0,0,0,0.05);
+            width: 85%;
+            max-width: 360px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .header-title {
+            color: var(--text-main);
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            margin-top: 0;
+            letter-spacing: 0.5px;
+        }
+
+        .header-sub {
+            color: var(--text-light);
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+
+        /* 输入框设计：扁平化、聚焦特效 */
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 8px;
+            padding-left: 4px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            box-sizing: border-box;
+            font-size: 16px;
+            color: var(--text-main);
+            background-color: #f8fafc;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+            background-color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        /* 胶囊分段选择器 (Segmented Control) 代替原始下拉框 */
+        .gender-switch {
+            display: flex;
+            background-color: #f1f5f9;
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 30px;
+        }
+
+        .gender-switch input {
+            display: none; /* 隐藏原生单选框 */
+        }
+
+        .gender-switch label {
+            flex: 1;
+            padding: 12px 0;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-light);
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 选中状态的动态效果 */
+        .gender-switch input:checked + label {
+            background-color: #ffffff;
+            color: var(--primary-color);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        /* 主操作按钮设计 */
+        button {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+            transition: transform 0.1s, box-shadow 0.2s, background 0.2s;
+        }
+
+        button:active {
+            transform: scale(0.97);
+            background: var(--primary-hover);
+        }
+
+        /* 二维码展示区：带淡入动画 */
+        .qr-container {
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            display: none; /* 初始隐藏 */
+        }
+
+        .qr-container.show {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #qrcode {
+            background: white;
+            padding: 10px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .qr-tip {
+            margin-top: 15px;
+            font-size: 14px;
+            color: var(--primary-color);
+            font-weight: 600;
+            background: rgba(37, 99, 235, 0.1);
+            padding: 8px 16px;
+            border-radius: 20px;
+        }
+
+        /* 错误提示动画 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .error {
+            border-color: #ef4444 !important;
+            animation: shake 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2 class="header-title">智能设备身份核验</h2>
+    <div class="header-sub">IR-Diagnosis System</div>
+
+    <div class="input-group">
+        <label class="input-label">受试者姓名 / 学号</label>
+        <input type="text" id="userName" placeholder="点击输入..." autocomplete="off">
+    </div>
+    
+    <div class="input-group">
+        <label class="input-label">性别选择</label>
+        <div class="gender-switch">
+            <input type="radio" id="male" name="gender" value="male" checked>
+            <label for="male">男 性</label>
+            
+            <input type="radio" id="female" name="gender" value="female">
+            <label for="female">女 性</label>
+        </div>
+    </div>
+
+    <button onclick="generateQR()" id="genBtn">生成专属验证码</button>
+
+    <div class="qr-container" id="qrWrapper">
+        <div id="qrcode"></div>
+        <div class="qr-tip">请将屏幕对准桌面扫码台</div>
+    </div>
+</div>
+
+<script>
+    let qrcode = null;
+
+    function generateQR() {
+        let nameInput = document.getElementById("userName");
+        let name = nameInput.value.trim();
+        
+        // 获取选中的性别值 (male 或 female)
+        let gender = document.querySelector('input[name="gender"]:checked').value;
+
+        // 容错处理：没填名字变红并震动
+        if (!name) {
+            nameInput.classList.add("error");
+            nameInput.placeholder = "此项为必填项";
+            setTimeout(() => nameInput.classList.remove("error"), 300);
+            return;
+        }
+
+        // 按钮交互反馈
+        let btn = document.getElementById("genBtn");
+        btn.innerText = "更新专属验证码";
+        btn.style.background = "#10b981"; // 成功绿
+        btn.style.boxShadow = "0 4px 12px rgba(16, 185, 129, 0.3)";
+
+        // 核心加密逻辑：Base64
+        let encodedName = btoa(unescape(encodeURIComponent(name)));
+        let qrString = "IRSOFT|" + encodedName + "|" + gender;
+
+        // 渲染二维码
+        let qrContainer = document.getElementById("qrcode");
+        qrContainer.innerHTML = ""; // 清空旧码
+        
+        qrcode = new QRCode(qrContainer, {
+            text: qrString,
+            width: 180,  /* 稍微改小一点点，适配所有手机屏幕 */
+            height: 180,
+            colorDark : "#1e293b", /* 高级黑 */
+            colorLight : "#ffffff",
+            correctLevel : QRCode.CorrectLevel.H
+        });
+
+        // 触发丝滑的淡入动画
+        let wrapper = document.getElementById("qrWrapper");
+        wrapper.style.display = "flex";
+        // 利用极小的延时触发 CSS transition 动画
+        setTimeout(() => {
+            wrapper.classList.add("show");
+        }, 10);
+    }
+</script>
+
+</body>
+</html>
